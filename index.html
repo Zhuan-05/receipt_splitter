@@ -450,37 +450,6 @@
             <span class="theme-check" data-theme-check="dark">✓</span>
           </button>
         </div>
-
-        <div class="settings-section-label mt-16" data-i18n="profile_section">Profile &amp; Preferences</div>
-        <div class="card-block">
-          <label class="field-label" for="settingName" data-i18n="your_name">Your display name</label>
-          <input class="input" type="text" id="settingName" maxlength="30" placeholder="Zhuan" />
-
-          <label class="field-label" for="settingPayment" data-i18n="your_payment_info">Your payment info (for reminders)</label>
-          <input class="input" type="text" id="settingPayment" maxlength="120" placeholder="e.g. TNG / DuitNow: 012-3456789 (Zhuan)" />
-
-          <label class="field-label" for="settingLang" data-i18n="language_label">Language</label>
-          <select class="input" id="settingLang">
-            <option value="en">English</option>
-            <option value="zh">中文</option>
-          </select>
-
-          <button type="button" class="btn btn-primary btn-block mt-12" id="btnSaveSettings" data-i18n="save_settings">Save profile</button>
-        </div>
-
-        <div class="settings-section-label" data-i18n="data_section">Data</div>
-        <div class="form-grid-2">
-          <button type="button" class="btn btn-secondary" id="btnLoadDemo" data-i18n="load_demo">Load demo data</button>
-          <button type="button" class="btn btn-secondary" id="btnExportData" data-i18n="export_backup">Export backup</button>
-        </div>
-        <div class="form-grid-2 mt-8">
-          <label class="btn btn-secondary file-btn">
-            <span data-i18n="import_backup">Import backup</span>
-            <input type="file" id="importBackupInput" accept="application/json" hidden />
-          </label>
-          <button type="button" class="btn btn-danger" id="btnClearData" data-i18n="clear_all">Clear all data</button>
-        </div>
-        <p class="version-note">Zhuan Split · Personal Edition · Accounts &amp; local sync</p>
       </section>
 
       <!-- FULL-PAGE ACCOUNT LOGIN VIEW -->
@@ -515,55 +484,38 @@
           <button type="button" class="btn btn-danger btn-lg btn-block mt-12" id="btnSignOut" data-i18n="sign_out">Sign out</button>
         </div>
 
-        <!-- Signed-out / Auth form -->
+        <!-- Signed-out / Google Sign-In -->
         <div id="accountSignedOutCard">
           <div class="card-block">
             <div class="account-hero">
               <div class="empty-circle small">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+              </div>
+              <h3 class="empty-title">Google account</h3>
+              <p class="hint-text">Sign in with your Google account to share bills.</p>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-lg btn-block mt-16" id="btnGoogleSignIn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
+
+          <details class="accordion mt-12" id="firebaseSetupDetails">
+            <summary>
+              <span class="accordion-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
                 </svg>
-              </div>
-              <h3 class="empty-title" data-i18n="signin_heading">Sign in to Zhuan Split</h3>
-              <p class="hint-text" data-i18n="signin_desc">Keep your own receipts, friends, and shared bills separated by account. Works right away on this device.</p>
-            </div>
-
-            <div class="segmented mt-12" role="tablist">
-              <button class="seg-btn active" data-auth-mode="login" role="tab" data-i18n="sign_in">Sign in</button>
-              <button class="seg-btn" data-auth-mode="signup" role="tab" data-i18n="create_account">Create account</button>
-            </div>
-
-            <form id="formLocalAuth">
-              <div id="authNameWrap" class="hidden">
-                <label class="field-label" for="authNameInput" data-i18n="name_label">Name</label>
-                <input class="input" type="text" id="authNameInput" placeholder="e.g. Zhuan" maxlength="40" />
-              </div>
-              <label class="field-label" for="authEmailInput" data-i18n="email_label">Email</label>
-              <input class="input" type="email" id="authEmailInput" required placeholder="you@example.com" autocomplete="email" />
-              <label class="field-label" for="authPasswordInput" data-i18n="password_label">Password</label>
-              <input class="input" type="password" id="authPasswordInput" required minlength="4" placeholder="••••••" autocomplete="current-password" />
-              <button type="submit" class="btn btn-primary btn-lg btn-block mt-16" id="btnAuthSubmit" data-i18n="sign_in">Sign in</button>
-            </form>
-          </div>
-
-          <div id="savedAccountsWrap" class="hidden">
-            <div class="settings-section-label" data-i18n="saved_accounts_device">Accounts on this device</div>
-            <div class="list-container" id="savedAccountsList"></div>
-          </div>
-
-          <div class="settings-section-label mt-16" data-i18n="google_cloud_section">Google Sign-In (Optional Firebase)</div>
-          <div class="card-block">
-            <p class="hint-text mb-10" data-i18n="firebase_hint">Want real Google account sign-in across devices? Paste your Firebase Web App config JSON below and tap Google Sign-In.</p>
-            <textarea class="input textarea mono" id="firebaseConfigInput" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
-            <div class="form-grid-2 mt-8">
-              <button type="button" class="btn btn-secondary" id="btnSaveFirebaseCfg" data-i18n="save_config">Save config</button>
-              <button type="button" class="btn btn-secondary" id="btnGoogleSignIn">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
-                <span>Google</span>
-              </button>
-            </div>
-          </div>
+                <span>Firebase setup (required once)</span>
+              </span>
+            </summary>
+            <p class="hint-text mt-8 mb-10">Paste your Firebase Web App config JSON (with Google Auth enabled and <strong>zhuan-05.github.io</strong> added to Authorized Domains).</p>
+            <textarea class="input textarea mono" id="firebaseConfigInput" rows="4" placeholder='{"apiKey":"...","authDomain":"your-app.firebaseapp.com","projectId":"your-app"}'></textarea>
+            <button type="button" class="btn btn-secondary btn-block mt-8" id="btnSaveFirebaseCfg">Save Firebase config</button>
+          </details>
         </div>
       </section>
 

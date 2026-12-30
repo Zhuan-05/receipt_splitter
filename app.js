@@ -640,10 +640,10 @@
   // SETTINGS VIEW
   function renderSettings() {
     const acct = currentAccount();
-    document.getElementById('settingsAccountTitle').textContent = acct ? acct.name : t('google_account');
+    document.getElementById('settingsAccountTitle').textContent = acct ? acct.name : 'Google account';
     document.getElementById('settingsAccountSub').textContent = acct
-      ? `${acct.email} · ${acct.provider === 'google' ? 'Google' : 'Signed in'}`
-      : t('signin_share_bills');
+      ? acct.email
+      : 'Sign in to share bills';
 
     const keys = ws().settings.apiKeys || [];
     document.getElementById('settingsAiSub').textContent = keys.length > 0
@@ -651,9 +651,6 @@
       : t('connect_gemini');
 
     document.getElementById('settingsCurrencySub').textContent = ws().settings.currency || 'RM';
-    document.getElementById('settingName').value = ws().settings.myName || 'Zhuan';
-    document.getElementById('settingPayment').value = ws().settings.paymentInfo || '';
-    document.getElementById('settingLang').value = ws().settings.lang || 'en';
     applyTheme();
   }
 
@@ -666,35 +663,21 @@
     outCard.classList.toggle('hidden', Boolean(acct));
 
     if (acct) {
-      document.getElementById('acctAvatar').textContent = initials(acct.name);
+      const av = document.getElementById('acctAvatar');
+      if (acct.photoURL) {
+        av.innerHTML = `<img src="${esc(acct.photoURL)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+      } else {
+        av.textContent = initials(acct.name);
+      }
       document.getElementById('acctDisplayName').textContent = acct.name;
       document.getElementById('acctEmail').textContent = acct.email;
-      document.getElementById('acctProviderBadge').textContent = acct.provider === 'google' ? 'Google account' : 'Signed in';
+      document.getElementById('acctProviderBadge').textContent = 'Google account';
     } else {
-      document.querySelectorAll('[data-auth-mode]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.authMode === ui.authMode);
-      });
-      const isSignup = ui.authMode === 'signup';
-      document.getElementById('authNameWrap').classList.toggle('hidden', !isSignup);
-      document.getElementById('btnAuthSubmit').textContent = isSignup ? t('create_account') : t('sign_in');
-
-      const wrap = document.getElementById('savedAccountsWrap');
-      const list = document.getElementById('savedAccountsList');
-      wrap.classList.toggle('hidden', root.accounts.length === 0);
-      list.innerHTML = root.accounts.map((a) => `
-        <div class="row-card" data-quick-login="${esc(a.id)}">
-          <div class="row-card-left">
-            <div class="avatar">${esc(initials(a.name))}</div>
-            <div class="row-info">
-              <div class="row-title">${esc(a.name)}</div>
-              <div class="row-sub">${esc(a.email)}</div>
-            </div>
-          </div>
-          <span class="status-badge">${a.provider === 'google' ? 'Google' : 'Switch'}</span>
-        </div>
-      `).join('');
-
-      document.getElementById('firebaseConfigInput').value = ws().settings.firebaseConfig || '';
+      const cfg = (ws().settings.firebaseConfig || '').trim();
+      const input = document.getElementById('firebaseConfigInput');
+      if (input) input.value = cfg;
+      const details = document.getElementById('firebaseSetupDetails');
+      if (details) details.open = !cfg;
     }
   }
 
@@ -1436,29 +1419,47 @@
 
   async function tryGoogleSignIn() {
     const raw = (ws().settings.firebaseConfig || '').trim();
-    if (!raw) return showToast(ws().settings.lang === 'zh' ? '请先粘贴并保存 Firebase 配置' : 'Paste & save Firebase config first');
+    if (!raw) {
+      switchView('account');
+      const details = document.getElementById('firebaseSetupDetails');
+      if (details) details.open = true;
+      return showToast('Paste & save your Firebase config first');
+    }
     try {
       const cfg = JSON.parse(raw);
       await loadFirebaseScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
       await loadFirebaseScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
       const app = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(cfg);
       const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       const result = await window.firebase.auth(app).signInWithPopup(provider);
       const user = result.user;
       let acct = root.accounts.find((a) => a.email === user.email);
       if (!acct) {
-        acct = { id: `g_${user.uid}`, name: user.displayName || 'Google User', email: user.email, passwordHash: '', provider: 'google', createdAt: Date.now() };
+        acct = {
+          id: `g_${user.uid}`,
+          name: user.displayName || 'Google User',
+          email: user.email,
+          photoURL: user.photoURL || '',
+          provider: 'google',
+          createdAt: Date.now()
+        };
         root.accounts.push(acct);
+      } else {
+        acct.name = user.displayName || acct.name;
+        acct.photoURL = user.photoURL || acct.photoURL || '';
       }
       root.currentUserId = acct.id;
       ws().settings.myName = acct.name;
+      ws().settings.firebaseConfig = raw;
       saveRoot();
       applyI18n();
+      renderSettings();
       renderAccount();
       showToast(`Signed in as ${acct.name}`);
     } catch (err) {
       console.error(err);
-      showToast('Google Sign-In failed — check Firebase config');
+      showToast('Google Sign-In failed — check Firebase config & domain');
     }
   }
 
@@ -1472,7 +1473,13 @@
     document.getElementById('btnOpenSettings').addEventListener('click', () => switchView('settings'));
     document.getElementById('btnHomeAccountPill').addEventListener('click', () => switchView('account'));
     document.getElementById('btnBackFromSettings').addEventListener('click', () => switchView(ui.lastMainTab || 'home'));
-    document.getElementById('btnOpenAccount').addEventListener('click', () => switchView('account'));
+    document.getElementById('btnOpenAccount').addEventListener('click', () => {
+      if (!currentAccount() && (ws().settings.firebaseConfig || '').trim()) {
+        tryGoogleSignIn();
+      } else {
+        switchView('account');
+      }
+    });
     document.getElementById('btnBackFromAccount').addEventListener('click', () => switchView('settings'));
     document.getElementById('btnOpenAiScanning').addEventListener('click', () => switchView('ai'));
     document.getElementById('btnBackFromAi').addEventListener('click', () => switchView('settings'));
@@ -1505,120 +1512,13 @@
       });
     });
 
-    // Save profile in Settings
-    document.getElementById('btnSaveSettings').addEventListener('click', () => {
-      ws().settings.myName = document.getElementById('settingName').value.trim() || 'Zhuan';
-      ws().settings.paymentInfo = document.getElementById('settingPayment').value.trim();
-      ws().settings.lang = document.getElementById('settingLang').value;
-      saveRoot();
-      applyI18n();
-      renderSettings();
-      showToast(ws().settings.lang === 'zh' ? '资料已保存' : 'Profile saved');
-    });
-
-    // Data buttons
-    document.getElementById('btnLoadDemo').addEventListener('click', loadDemoData);
-    document.getElementById('btnExportData').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(root, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `zhuan-split-backup-${todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
-    document.getElementById('importBackupInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          if (parsed.workspaces) root = parsed;
-          else ws().receipts = parsed.receipts || [];
-          saveRoot();
-          applyTheme();
-          applyI18n();
-          renderCurrentView();
-          showToast('Backup restored!');
-        } catch {
-          showToast('Invalid backup file');
+    // Google Sign-Out / Switch / Firebase config
+    document.getElementById('btnSignOut').addEventListener('click', async () => {
+      try {
+        if (window.firebase && window.firebase.apps && window.firebase.apps.length) {
+          await window.firebase.auth().signOut();
         }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-    document.getElementById('btnClearData').addEventListener('click', () => {
-      if (!confirm('Clear all data in this workspace?')) return;
-      const key = root.currentUserId || 'guest';
-      root.workspaces[key] = emptyWorkspace(currentAccount()?.name || 'Zhuan');
-      saveRoot();
-      applyTheme();
-      applyI18n();
-      renderCurrentView();
-      showToast('Workspace cleared');
-    });
-
-    // Account login / signup
-    document.querySelectorAll('[data-auth-mode]').forEach((b) => {
-      b.addEventListener('click', () => {
-        ui.authMode = b.dataset.authMode;
-        renderAccount();
-      });
-    });
-    document.getElementById('formLocalAuth').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
-      const pass = document.getElementById('authPasswordInput').value;
-      const name = document.getElementById('authNameInput').value.trim();
-      const hash = await hashPass(pass);
-
-      if (ui.authMode === 'signup') {
-        if (root.accounts.some((a) => a.email === email)) {
-          return showToast(ws().settings.lang === 'zh' ? '该邮箱已注册，请直接登录' : 'Email already exists — please sign in');
-        }
-        const acct = { id: `u_${uid()}`, name: name || email.split('@')[0], email, passwordHash: hash, provider: 'local', createdAt: Date.now() };
-        root.accounts.push(acct);
-        // Copy current guest prefs cleanly to the new account
-        const guest = root.workspaces.guest;
-        const nw = emptyWorkspace(acct.name);
-        if (guest) {
-          nw.settings.theme = guest.settings.theme;
-          nw.settings.currency = guest.settings.currency;
-          nw.settings.lang = guest.settings.lang;
-        }
-        root.workspaces[acct.id] = nw;
-        root.currentUserId = acct.id;
-        saveRoot();
-        applyTheme();
-        applyI18n();
-        renderAccount();
-        e.target.reset();
-        showToast(`Welcome, ${acct.name}!`);
-      } else {
-        const acct = root.accounts.find((a) => a.email === email && a.passwordHash === hash);
-        if (!acct) return showToast(ws().settings.lang === 'zh' ? '邮箱或密码错误' : 'Invalid email or password');
-        root.currentUserId = acct.id;
-        saveRoot();
-        applyTheme();
-        applyI18n();
-        renderAccount();
-        e.target.reset();
-        showToast(`Signed in as ${acct.name}`);
-      }
-    });
-    document.getElementById('savedAccountsList').addEventListener('click', (e) => {
-      const card = e.target.closest('[data-quick-login]');
-      if (!card) return;
-      const acct = root.accounts.find((a) => a.id === card.dataset.quickLogin);
-      if (!acct) return;
-      root.currentUserId = acct.id;
-      saveRoot();
-      applyTheme();
-      applyI18n();
-      renderAccount();
-      showToast(`Switched to ${acct.name}`);
-    });
-    document.getElementById('btnSignOut').addEventListener('click', () => {
+      } catch { /* ignore */ }
       root.currentUserId = null;
       saveRoot();
       applyTheme();
@@ -1627,16 +1527,20 @@
       showToast('Signed out');
     });
     document.getElementById('btnSwitchAccount').addEventListener('click', () => {
-      root.currentUserId = null;
-      saveRoot();
-      applyTheme();
-      applyI18n();
-      renderAccount();
+      tryGoogleSignIn();
     });
     document.getElementById('btnSaveFirebaseCfg').addEventListener('click', () => {
-      ws().settings.firebaseConfig = document.getElementById('firebaseConfigInput').value.trim();
-      saveRoot();
-      showToast('Firebase config saved');
+      const raw = document.getElementById('firebaseConfigInput').value.trim();
+      try {
+        if (raw) JSON.parse(raw);
+        ws().settings.firebaseConfig = raw;
+        // Also persist on guest workspace so signing out keeps config ready
+        if (root.workspaces.guest) root.workspaces.guest.settings.firebaseConfig = raw;
+        saveRoot();
+        showToast('Firebase config saved — tap Continue with Google');
+      } catch {
+        showToast('Invalid JSON format');
+      }
     });
     document.getElementById('btnGoogleSignIn').addEventListener('click', tryGoogleSignIn);
 
