@@ -1,0 +1,10 @@
+{
+  "name": "Zhuan Split — Receipt Splitter",
+  "short_name": "Zhuan Split",
+  "description": "Personal receipt splitter for Zhuan. Split bills, track who owes what in RM, and share summaries easily.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111218",
+  "theme_color": "#111218",
+  "orientation": "portrait"
+}
